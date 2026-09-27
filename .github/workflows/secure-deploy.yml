@@ -116,6 +116,6 @@ jobs:
         run: |
           scp -i ~/.ssh/deploy_key k8s/base.yaml k8s/network-policy.yaml k8s/rbac.yaml "$DEPLOY_USER@$DEPLOY_HOST:/tmp/"
           ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
-            'kubectl create namespace zero-trust-demo --dry-run=client -o yaml | kubectl apply -f - && kubectl apply -f /tmp/rbac.yaml -f /tmp/base.yaml -f /tmp/network-policy.yaml'
+            'export KUBECONFIG=/home/deploy/.kube/config; kubectl create namespace zero-trust-demo --dry-run=client -o yaml | kubectl apply -f - && kubectl apply -f /tmp/rbac.yaml -f /tmp/base.yaml -f /tmp/network-policy.yaml'
           ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
-            'kubectl -n zero-trust-demo rollout status deployment/zero-trust-demo --timeout=120s'
+            'export KUBECONFIG=/home/deploy/.kube/config; kubectl -n zero-trust-demo rollout status deployment/zero-trust-demo --timeout=120s'
