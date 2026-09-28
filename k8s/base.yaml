@@ -17,6 +17,8 @@ spec:
     spec:
       serviceAccountName: app-runtime
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
       securityContext:
         runAsNonRoot: true
         seccompProfile:
