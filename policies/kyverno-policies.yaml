@@ -32,7 +32,7 @@ spec:
           - list: "request.object.spec.containers[]"
             pattern:
               securityContext:
-                privileged: "false"
+                "=(privileged)": false
     - name: require-resources
       match:
         any:
