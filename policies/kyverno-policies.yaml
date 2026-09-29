@@ -100,6 +100,9 @@ spec:
       verifyImages:
         - imageReferences:
             - "ghcr.io/bronyatenei/zero-trust*"
+          imageRegistryCredentials:
+            secrets:
+              - "zero-trust-demo/ghcr-pull"
           required: true
           mutateDigest: true
           attestors:
