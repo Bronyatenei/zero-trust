@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zero Trust Store</title>
+  <style>body{font-family:system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px}button{padding:10px 16px}pre{background:#f4f4f4;padding:16px;overflow:auto}</style>
+</head>
+<body>
+  <h1>Zero Trust Store</h1>
+  <p>Frontend → Backend API → PostgreSQL</p>
+  <button id="load">Загрузить товары</button>
+  <pre id="out">Нажмите кнопку</pre>
+  <script>
+    document.getElementById('load').onclick = async () => {
+      const response = await fetch('/api/products?limit=10');
+      document.getElementById('out').textContent = JSON.stringify(await response.json(), null, 2);
+    };
+  </script>
+</body>
+</html>
