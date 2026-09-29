@@ -81,16 +81,33 @@ jobs:
           DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$IMAGE_TAG" | cut -d'@' -f2)
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
-      - name: Attest build provenance
-        if: github.event_name == 'push'
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-name: ${{ env.IMAGE }}
-          subject-digest: ${{ steps.push.outputs.digest }}
-
       - name: Install Cosign
         if: github.event_name == 'push'
         uses: sigstore/cosign-installer@v3.8.1
+
+      - name: Create SLSA provenance predicate
+        if: github.event_name == 'push'
+        run: |
+          DIGEST="${{ steps.push.outputs.digest }}"
+          DIGEST="${DIGEST#sha256:}"
+          cat > provenance.json <<EOF
+          {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [{"name": "${IMAGE}", "digest": {"sha256": "${DIGEST}"}}],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {"buildType": "https://github.com/actions"},
+              "runDetails": {"builder": {"id": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"}}
+            }
+          }
+          EOF
+
+      - name: Attest provenance with Cosign
+        if: github.event_name == 'push'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: cosign attest --yes --key env://COSIGN_PRIVATE_KEY --type https://slsa.dev/provenance/v1 --predicate provenance.json "${IMAGE}@${{ steps.push.outputs.digest }}"
 
       - name: Sign image
         if: github.event_name == 'push'
@@ -180,16 +197,33 @@ jobs:
           DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${{ matrix.image }}:${{ env.IMAGE_TAG }}" | cut -d'@' -f2)
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
-      - name: Attest v2 build provenance
-        if: github.event_name == 'push'
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-name: ${{ matrix.image }}
-          subject-digest: ${{ steps.push.outputs.digest }}
-
       - name: Install Cosign
         if: github.event_name == 'push'
         uses: sigstore/cosign-installer@v3.8.1
+
+      - name: Create v2 SLSA provenance predicate
+        if: github.event_name == 'push'
+        run: |
+          DIGEST="${{ steps.push.outputs.digest }}"
+          DIGEST="${DIGEST#sha256:}"
+          cat > provenance.json <<EOF
+          {
+            "_type": "https://in-toto.io/Statement/v1",
+            "subject": [{"name": "${{ matrix.image }}", "digest": {"sha256": "${DIGEST}"}}],
+            "predicateType": "https://slsa.dev/provenance/v1",
+            "predicate": {
+              "buildDefinition": {"buildType": "https://github.com/actions"},
+              "runDetails": {"builder": {"id": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"}}
+            }
+          }
+          EOF
+
+      - name: Attest v2 provenance with Cosign
+        if: github.event_name == 'push'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: cosign attest --yes --key env://COSIGN_PRIVATE_KEY --type https://slsa.dev/provenance/v1 --predicate provenance.json "${{ matrix.image }}@${{ steps.push.outputs.digest }}"
 
       - name: Sign v2 image
         if: github.event_name == 'push'
