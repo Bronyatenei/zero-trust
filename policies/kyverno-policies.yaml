@@ -102,7 +102,7 @@ spec:
             - "ghcr.io/bronyatenei/zero-trust*"
           imageRegistryCredentials:
             secrets:
-              - "zero-trust-demo/ghcr-pull"
+              - "ghcr-pull"
           required: true
           mutateDigest: true
           attestors:
