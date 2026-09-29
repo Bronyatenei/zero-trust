@@ -77,7 +77,7 @@ spec:
             deny:
               conditions:
                 any:
-                  - key: "{{ starts_with(element.image, 'ghcr.io/Bronyatenei/zero-trust') }}"
+                  - key: "{{ starts_with(element.image, 'ghcr.io/bronyatenei/zero-trust') }}"
                     operator: Equals
                     value: false
 ---
@@ -99,7 +99,7 @@ spec:
               kinds: ["Pod"]
       verifyImages:
         - imageReferences:
-            - "ghcr.io/Bronyatenei/zero-trust*"
+            - "ghcr.io/bronyatenei/zero-trust*"
           required: true
           mutateDigest: true
           attestors:
