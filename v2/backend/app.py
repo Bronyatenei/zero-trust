@@ -5,7 +5,16 @@ import psycopg
 
 app = Flask(__name__)
 
-DB_DSN = os.environ.get("DATABASE_URL", "postgresql://app:app@postgres:5432/appdb")
+DB_DSN = os.environ.get(
+    "DATABASE_URL",
+    "postgresql://{user}:{password}@{host}:{port}/{database}".format(
+        user=os.environ.get("DB_USER", "app"),
+        password=os.environ.get("DB_PASSWORD", "app"),
+        host=os.environ.get("DB_HOST", "postgres"),
+        port=os.environ.get("DB_PORT", "5432"),
+        database=os.environ.get("DB_NAME", "appdb"),
+    ),
+)
 APP_VERSION = os.environ.get("APP_VERSION", "development")
 
 

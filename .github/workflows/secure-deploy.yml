@@ -132,3 +132,107 @@ jobs:
             'export KUBECONFIG=/home/deploy/.kube/config; kubectl create namespace zero-trust-demo --dry-run=client -o yaml | kubectl apply -f - && kubectl apply -f /tmp/rbac.yaml -f /tmp/base.yaml -f /tmp/network-policy.yaml'
           ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
             'export KUBECONFIG=/home/deploy/.kube/config; kubectl -n zero-trust-demo rollout status deployment/zero-trust-demo --timeout=120s'
+
+  build-v2:
+    name: Build v2 ${{ matrix.name }}
+    needs: security
+    strategy:
+      matrix:
+        include:
+          - name: api
+            context: v2/backend
+            image: ghcr.io/bronyatenei/zero-trust-api
+          - name: frontend
+            context: v2/frontend
+            image: ghcr.io/bronyatenei/zero-trust-frontend
+          - name: postgres
+            context: v2/postgres
+            image: ghcr.io/bronyatenei/zero-trust-postgres
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build v2 image
+        run: docker build --tag "${{ matrix.image }}:${{ env.IMAGE_TAG }}" "${{ matrix.context }}"
+
+      - name: Scan v2 image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ matrix.image }}:${{ env.IMAGE_TAG }}
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: true
+
+      - name: Push v2 image
+        id: push
+        if: github.event_name == 'push'
+        run: |
+          docker push "${{ matrix.image }}:${{ env.IMAGE_TAG }}"
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${{ matrix.image }}:${{ env.IMAGE_TAG }}" | cut -d'@' -f2)
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Attest v2 build provenance
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ matrix.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+
+      - name: Install Cosign
+        if: github.event_name == 'push'
+        uses: sigstore/cosign-installer@v3.8.1
+
+      - name: Sign v2 image
+        if: github.event_name == 'push'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: cosign sign --yes --key env://COSIGN_PRIVATE_KEY "${{ matrix.image }}:${{ env.IMAGE_TAG }}"
+
+  deploy-v2:
+    name: Deploy v2 to k3s
+    needs: build-v2
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare v2 manifests
+        run: |
+          sed -i \
+            -e "s|API_IMAGE_PLACEHOLDER|ghcr.io/bronyatenei/zero-trust-api:${IMAGE_TAG}|g" \
+            -e "s|API_TAG_PLACEHOLDER|${IMAGE_TAG}|g" \
+            k8s/v2/backend.yaml
+          sed -i "s|FRONTEND_IMAGE_PLACEHOLDER|ghcr.io/bronyatenei/zero-trust-frontend:${IMAGE_TAG}|g" k8s/v2/frontend.yaml
+          sed -i "s|DB_IMAGE_PLACEHOLDER|ghcr.io/bronyatenei/zero-trust-postgres:${IMAGE_TAG}|g" k8s/v2/postgres.yaml
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload and apply v2 manifests
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          scp -i ~/.ssh/deploy_key k8s/v2/*.yaml "$DEPLOY_USER@$DEPLOY_HOST:/tmp/"
+          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+            'export KUBECONFIG=/home/deploy/.kube/config; kubectl create namespace zero-trust-v2 --dry-run=client -o yaml | kubectl apply -f -; kubectl apply -f /tmp/postgres.yaml -f /tmp/backend.yaml -f /tmp/frontend.yaml -f /tmp/network-policy.yaml'
+          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+            'export KUBECONFIG=/home/deploy/.kube/config; kubectl -n zero-trust-v2 rollout status statefulset/postgres --timeout=180s; kubectl -n zero-trust-v2 rollout status deployment/backend --timeout=180s; kubectl -n zero-trust-v2 rollout status deployment/frontend --timeout=180s'
