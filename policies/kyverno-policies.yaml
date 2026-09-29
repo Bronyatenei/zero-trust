@@ -15,6 +15,10 @@ spec:
         any:
           - resources:
               kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces: ["kube-system", "kyverno", "monitoring"]
       validate:
         message: "Containers must run as non-root."
         pattern:
@@ -26,6 +30,10 @@ spec:
         any:
           - resources:
               kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces: ["kube-system", "kyverno", "monitoring"]
       validate:
         message: "Privileged containers are not allowed."
         foreach:
@@ -38,6 +46,10 @@ spec:
         any:
           - resources:
               kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces: ["kube-system", "kyverno", "monitoring"]
       validate:
         message: "CPU and memory requests and limits are required."
         foreach:
@@ -55,6 +67,10 @@ spec:
         any:
           - resources:
               kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces: ["kube-system", "kyverno", "monitoring"]
       validate:
         message: "The latest image tag is not allowed."
         foreach:
@@ -70,6 +86,10 @@ spec:
         any:
           - resources:
               kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces: ["kube-system", "kyverno", "monitoring"]
       validate:
         message: "Images must come from GHCR."
         foreach:

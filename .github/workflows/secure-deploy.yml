@@ -8,6 +8,8 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
+  attestations: write
 
 env:
   IMAGE: ghcr.io/bronyatenei/zero-trust
@@ -72,8 +74,19 @@ jobs:
           ignore-unfixed: true
 
       - name: Push image
+        id: push
         if: github.event_name == 'push'
-        run: docker push "$IMAGE:$IMAGE_TAG"
+        run: |
+          docker push "$IMAGE:$IMAGE_TAG"
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$IMAGE_TAG" | cut -d'@' -f2)
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
 
       - name: Install Cosign
         if: github.event_name == 'push'
