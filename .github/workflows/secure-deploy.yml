@@ -153,6 +153,7 @@ jobs:
   build-v2:
     name: Build v2 ${{ matrix.name }}
     needs: security
+    fail-fast: false
     strategy:
       matrix:
         include:

@@ -1,3 +1,3 @@
-FROM postgres:16-alpine
+FROM postgres:16.15-trixie
 COPY init.sql /docker-entrypoint-initdb.d/001-init.sql
-USER 70:70
+USER postgres
