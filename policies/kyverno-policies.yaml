@@ -18,7 +18,7 @@ spec:
       exclude:
         any:
           - resources:
-              namespaces: ["kube-system", "kyverno", "monitoring"]
+              namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
       validate:
         message: "Containers must run as non-root."
         pattern:
@@ -33,7 +33,7 @@ spec:
       exclude:
         any:
           - resources:
-              namespaces: ["kube-system", "kyverno", "monitoring"]
+              namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
       validate:
         message: "Privileged containers are not allowed."
         foreach:
@@ -49,7 +49,7 @@ spec:
       exclude:
         any:
           - resources:
-              namespaces: ["kube-system", "kyverno", "monitoring"]
+              namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
       validate:
         message: "CPU and memory requests and limits are required."
         foreach:
@@ -70,7 +70,7 @@ spec:
       exclude:
         any:
           - resources:
-              namespaces: ["kube-system", "kyverno", "monitoring"]
+              namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
       validate:
         message: "The latest image tag is not allowed."
         foreach:
@@ -89,7 +89,7 @@ spec:
       exclude:
         any:
           - resources:
-              namespaces: ["kube-system", "kyverno", "monitoring"]
+              namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
       validate:
         message: "Images must come from GHCR."
         foreach:
@@ -97,7 +97,7 @@ spec:
             deny:
               conditions:
                 any:
-                  - key: "{{ starts_with(element.image, 'ghcr.io/bronyatenei/zero-trust') }}"
+                  - key: "{{ starts_with(element.image, 'ghcr.io/bronyatenei/zero-trust') || starts_with(element.image, 'ghcr.io/bronyatenei/twitch-alarm-server') }}"
                     operator: Equals
                     value: false
 ---
