@@ -19,6 +19,10 @@ spec:
         any:
           - resources:
               namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
+          - resources:
+              selector:
+                matchLabels:
+                  acme.cert-manager.io/http01-solver: "true"
       validate:
         message: "Containers must run as non-root."
         pattern:
@@ -34,6 +38,10 @@ spec:
         any:
           - resources:
               namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
+          - resources:
+              selector:
+                matchLabels:
+                  acme.cert-manager.io/http01-solver: "true"
       validate:
         message: "Privileged containers are not allowed."
         foreach:
@@ -50,6 +58,10 @@ spec:
         any:
           - resources:
               namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
+          - resources:
+              selector:
+                matchLabels:
+                  acme.cert-manager.io/http01-solver: "true"
       validate:
         message: "CPU and memory requests and limits are required."
         foreach:
@@ -71,6 +83,10 @@ spec:
         any:
           - resources:
               namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
+          - resources:
+              selector:
+                matchLabels:
+                  acme.cert-manager.io/http01-solver: "true"
       validate:
         message: "The latest image tag is not allowed."
         foreach:
@@ -90,6 +106,10 @@ spec:
         any:
           - resources:
               namespaces: ["kube-system", "kyverno", "monitoring", "cert-manager"]
+          - resources:
+              selector:
+                matchLabels:
+                  acme.cert-manager.io/http01-solver: "true"
       validate:
         message: "Images must come from GHCR."
         foreach:
